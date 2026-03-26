@@ -14,10 +14,13 @@ return {
     -- Only insert new sources, do not replace the existing ones
     -- (If you wish to replace, use `opts.sources = {}` instead of the `list_insert_unique` function)
     opts.sources = require("astrocore").list_insert_unique(opts.sources, {
-      -- Set Python linting with ruff
-      null_ls.builtins.diagnostics.ruff,
-      -- Set Python formatting with ruff (black-compatible)
-      null_ls.builtins.formatting.ruff_format,
+      -- Note: ruff (Python linter/formatter) is now handled via LSP (ruff_lsp) instead of none-ls
+      -- Configure ruff_lsp in astrolsp.lua and mason.lua instead
+
+      -- Set C++ formatting with custom clang-format-10
+      null_ls.builtins.formatting.clang_format.with {
+        command = "/usr/local/bin/clang-format-10",
+      },
     })
   end,
 }

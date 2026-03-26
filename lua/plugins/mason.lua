@@ -12,13 +12,15 @@ return {
         -- install language servers
         "lua-language-server",
         "basedpyright", -- Python language server
+        "clangd", -- C++ language server (includes clang-tidy)
 
         -- install formatters and linters
         "stylua",
-        "ruff", -- Python linter and formatter
+        "ruff", -- Python linter and formatter (now has built-in LSP)
 
         -- install debuggers
         "debugpy",
+        "codelldb", -- C++ debugger (LLDB-based)
 
         -- install any other package
         "tree-sitter-cli",

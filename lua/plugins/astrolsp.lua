@@ -29,6 +29,7 @@ return {
       disabled = { -- disable formatting capabilities for the listed language servers
         -- disable lua_ls formatting capability if you want to use StyLua to format your lua code
         -- "lua_ls",
+        "clangd", -- Use clang-format-10 via none-ls instead of clangd's formatter
       },
       timeout_ms = 1000, -- default format timeout
       -- filter = function(client) -- fully override the default formatting function
@@ -42,7 +43,18 @@ return {
     -- customize language server configuration options passed to `lspconfig`
     ---@diagnostic disable: missing-fields
     config = {
-      -- clangd = { capabilities = { offsetEncoding = "utf-8" } },
+      clangd = {
+        capabilities = {
+          offsetEncoding = "utf-8" -- Fixes clangd offset encoding warnings
+        },
+        cmd = {
+          "clangd",
+          "--background-index", -- Index project in background for faster lookups
+          "--clang-tidy", -- Enable embedded clang-tidy linting
+          "--header-insertion=iwyu", -- Smart #include insertion (Include What You Use)
+          "--completion-style=detailed", -- Show detailed completion information
+        },
+      },
       basedpyright = {
         settings = {
           basedpyright = {
