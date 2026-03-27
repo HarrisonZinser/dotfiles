@@ -45,7 +45,7 @@ return {
     config = {
       clangd = {
         capabilities = {
-          offsetEncoding = "utf-8" -- Fixes clangd offset encoding warnings
+          offsetEncoding = { "utf-16" }, -- Use standard LSP 3.17 encoding
         },
         cmd = {
           "clangd",
@@ -53,7 +53,19 @@ return {
           "--clang-tidy", -- Enable embedded clang-tidy linting
           "--header-insertion=iwyu", -- Smart #include insertion (Include What You Use)
           "--completion-style=detailed", -- Show detailed completion information
+          "--enable-config", -- Enable .clangd config files in workspace
         },
+        -- Ignore VSCode settings to avoid conflicts with neoconf
+        root_dir = function(fname)
+          local lspconfig = require("lspconfig")
+          -- Use clangd's default root detection, but prefer .clangd over .vscode
+          return lspconfig.util.root_pattern(
+            ".clangd",
+            "compile_commands.json",
+            "compile_flags.txt",
+            ".git"
+          )(fname)
+        end,
       },
       basedpyright = {
         settings = {
