@@ -13,6 +13,7 @@ return {
         "lua-language-server",
         "basedpyright", -- Python language server
         "clangd", -- C++ language server (includes clang-tidy)
+        "json-lsp", -- JSON language server for syntax validation
 
         -- install formatters and linters
         "stylua",

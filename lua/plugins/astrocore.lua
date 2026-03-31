@@ -1,5 +1,3 @@
-if true then return {} end -- WARN: REMOVE THIS LINE TO ACTIVATE THIS FILE
-
 -- AstroCore provides a central place to modify mappings, vim options, autocommands, and more!
 -- Configuration documentation can be found with `:h astrocore`
 -- NOTE: We highly recommend setting up the Lua Language Server (`:LspInstall lua_ls`)
@@ -25,18 +23,18 @@ return {
       underline = true,
     },
     -- passed to `vim.filetype.add`
-    filetypes = {
-      -- see `:h vim.filetype.add` for usage
-      extension = {
-        foo = "fooscript",
-      },
-      filename = {
-        [".foorc"] = "fooscript",
-      },
-      pattern = {
-        [".*/etc/foo/.*"] = "fooscript",
-      },
-    },
+    -- filetypes = {
+    --   -- see `:h vim.filetype.add` for usage
+    --   extension = {
+    --     foo = "fooscript",
+    --   },
+    --   filename = {
+    --     [".foorc"] = "fooscript",
+    --   },
+    --   pattern = {
+    --     [".*/etc/foo/.*"] = "fooscript",
+    --   },
+    -- },
     -- vim options can be configured here
     options = {
       opt = { -- vim.opt.<key>
@@ -45,6 +43,8 @@ return {
         spell = false, -- sets vim.opt.spell
         signcolumn = "yes", -- sets vim.opt.signcolumn to yes
         wrap = false, -- sets vim.opt.wrap
+        -- conceallevel = 0, -- disable conceal (no fancy != → ≠, -> → →, etc.)
+        -- concealcursor = "", -- never conceal characters under cursor
       },
       g = { -- vim.g.<key>
         -- configure global vim variables (vim.g)
@@ -71,6 +71,12 @@ return {
             )
           end,
           desc = "Close buffer from tabline",
+        },
+
+        -- Quick access to DAP log file for debugging launch.json issues
+        ["<Leader>dl"] = {
+          function() vim.cmd("edit " .. vim.fn.stdpath "cache" .. "/dap.log") end,
+          desc = "Open DAP log file",
         },
 
         -- tables with just a `desc` key will be registered with which-key if it's installed

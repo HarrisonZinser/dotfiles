@@ -79,6 +79,21 @@ return {
           },
         },
       },
+      jsonls = {
+        settings = {
+          json = {
+            -- Validate JSON syntax strictly (catches trailing commas, inline comments)
+            validate = { enable = true },
+            -- Format with 4 spaces (matching project style)
+            format = {
+              enable = true,
+              indentSize = 4,
+            },
+            -- Don't require schemas for all JSON files
+            schemas = {},
+          },
+        },
+      },
     },
     -- customize how language servers are attached
     handlers = {
