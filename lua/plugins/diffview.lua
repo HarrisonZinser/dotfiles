@@ -7,8 +7,25 @@ return {
   event = "User AstroGitFile", -- Lazy load when working with git files
   cmd = { "DiffviewOpen", "DiffviewClose", "DiffviewToggleFiles", "DiffviewFocusFiles", "DiffviewFileHistory" },
   keys = {
-    -- <leader>gd - Open diffview for current changes (replaces gitsigns diff preview)
-    { "<leader>gd", "<cmd>DiffviewOpen<cr>", desc = "Open Diffview" },
+    -- <leader>gd - Gitsigns diff for current file only (lowercase d)
+    -- <leader>gv - Open diffview for all uncommitted changes
+    { "<leader>gv", "<cmd>DiffviewOpen<cr>", desc = "Diffview: All changes" },
+    -- <leader>gD - Branch picker to compare current branch with selected branch (capital D)
+    {
+      "<leader>gD",
+      function()
+        require("snacks").picker.git_branches {
+          all = true, -- Show both local and remote branches
+          confirm = function(picker, item)
+            picker:close()
+            if item and item.branch then
+              vim.cmd("DiffviewOpen " .. item.branch)
+            end
+          end,
+        }
+      end,
+      desc = "Diffview: Compare with branch",
+    },
   },
   opts = {
     enhanced_diff_hl = true, -- Enable enhanced diff highlighting for better visual clarity
@@ -19,6 +36,18 @@ return {
     hooks = {
       -- Prevent issues with view state by resetting view_activated flag
       diff_buf_read = function(bufnr) vim.b[bufnr].view_activated = false end,
+    },
+    keymaps = {
+      -- <leader>c closes diffview from any context (overrides AstroNvim's "close buffer" when in diffview)
+      view = {
+        { "n", "<leader>c", "<cmd>DiffviewClose<CR>", { desc = "Close Diffview" } },
+      },
+      file_panel = {
+        { "n", "<leader>c", "<cmd>DiffviewClose<CR>", { desc = "Close Diffview" } },
+      },
+      file_history_panel = {
+        { "n", "<leader>c", "<cmd>DiffviewClose<CR>", { desc = "Close Diffview" } },
+      },
     },
   },
   specs = {
