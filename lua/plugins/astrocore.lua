@@ -43,6 +43,13 @@ return {
         spell = false, -- sets vim.opt.spell
         signcolumn = "yes", -- sets vim.opt.signcolumn to yes
         wrap = false, -- sets vim.opt.wrap
+        fillchars = {
+          diff = "╱",        -- Unicode diagonal for diff deletions
+          fold = "·",        -- middle dot for folds
+          foldopen = "▾",    -- down triangle for open folds
+          foldclose = "▸",   -- right triangle for closed folds
+          eob = " ",         -- space for end of buffer (hide ~)
+        },
         -- conceallevel = 0, -- disable conceal (no fancy != → ≠, -> → →, etc.)
         -- concealcursor = "", -- never conceal characters under cursor
       },
