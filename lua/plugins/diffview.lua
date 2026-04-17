@@ -92,7 +92,7 @@ return {
       -- Resolve merge conflicts
       {
         prefix .. "m",
-        function() vim.cmd "DiffviewOpen -m" end,
+        function() vim.cmd "DiffviewOpen -uno -m" end,
         desc = "Resolve merge conflicts",
       },
     }
@@ -102,6 +102,7 @@ return {
     view = {
       default = { winbar_info = true }, -- Show file info in window bar
       file_history = { winbar_info = true }, -- Show info in file history view too
+      merge_tool = { layout = "diff3_mixed" }, -- Set view for handling merge conflicts
     },
     hooks = {
       -- Prevent issues with view state by resetting view_activated flag
