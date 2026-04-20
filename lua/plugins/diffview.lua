@@ -50,7 +50,7 @@ return {
             all = true, -- Show both local and remote branches
             confirm = function(picker, item)
               picker:close()
-              if item and item.branch then vim.cmd("DiffviewOpen -uno" .. item.branch) end
+              if item and item.branch then vim.cmd("DiffviewOpen -uno " .. item.branch) end
             end,
           }
         end,
@@ -65,7 +65,7 @@ return {
             confirm = function(picker, item)
               picker:close()
               if item and item.commit then
-                vim.schedule(function() vim.cmd("DiffviewOpen -uno" .. item.commit) end)
+                vim.schedule(function() vim.cmd("DiffviewOpen -uno " .. item.commit) end)
               else
                 vim.notify("No commit selected or commit hash not found", vim.log.levels.WARN)
               end
@@ -109,10 +109,8 @@ return {
       diff_buf_read = function(bufnr) vim.b[bufnr].view_activated = false end,
     },
     keymaps = {
-      -- <leader>c closes diffview from any context (overrides AstroNvim's "close buffer" when in diffview)
-      view = {
-        { "n", "<leader>c", "<cmd>DiffviewClose<CR>", { desc = "Close Diffview" } },
-      },
+      -- <leader>c closes diffview from file panel and file history panel
+      -- NOT mapped in view to avoid conflicts with merge tool keybinds (<leader>ca, <leader>cb, <leader>co, <leader>ct, etc.)
       file_panel = {
         { "n", "<leader>c", "<cmd>DiffviewClose<CR>", { desc = "Close Diffview" } },
       },
