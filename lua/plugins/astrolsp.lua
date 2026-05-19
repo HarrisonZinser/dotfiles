@@ -39,6 +39,7 @@ return {
     -- enable servers that you already have installed without mason
     servers = {
       "basedpyright",
+      "robotcode",
     },
     -- customize language server configuration options passed to `lspconfig`
     ---@diagnostic disable: missing-fields
@@ -57,14 +58,9 @@ return {
         },
         -- Ignore VSCode settings to avoid conflicts with neoconf
         root_dir = function(fname)
-          local lspconfig = require("lspconfig")
+          local lspconfig = require "lspconfig"
           -- Use clangd's default root detection, but prefer .clangd over .vscode
-          return lspconfig.util.root_pattern(
-            ".clangd",
-            "compile_commands.json",
-            "compile_flags.txt",
-            ".git"
-          )(fname)
+          return lspconfig.util.root_pattern(".clangd", "compile_commands.json", "compile_flags.txt", ".git")(fname)
         end,
       },
       basedpyright = {

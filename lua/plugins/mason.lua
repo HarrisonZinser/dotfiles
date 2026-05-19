@@ -14,6 +14,7 @@ return {
         "basedpyright", -- Python language server
         "clangd", -- C++ language server (includes clang-tidy)
         "json-lsp", -- JSON language server for syntax validation
+        "robotcode", -- Robotcode Framework language server
 
         -- install formatters and linters
         "stylua",
