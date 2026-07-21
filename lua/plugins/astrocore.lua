@@ -90,6 +90,10 @@ return {
         -- this is useful for naming menus
         -- ["<Leader>b"] = { desc = "Buffers" },
 
+        -- name git submenu groups so which-key shows labels instead of "+N keymaps"
+        ["<Leader>gD"] = { desc = "Diffview" },
+        ["<Leader>gv"] = { desc = "Git Signs base" },
+
         -- setting a mapping to false will disable it
         -- ["<C-S>"] = false,
       },

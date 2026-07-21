@@ -6,12 +6,9 @@
 return {
   "lewis6991/gitsigns.nvim",
   keys = {
-    -- submenu - Git hunk base operations
-    { "<Leader>gh", desc = "Git Hunk base" },
-
-    -- Set gutter base to a branch (session-wide)
+    -- Set signs base to a branch (session-wide)
     {
-      "<Leader>ghb",
+      "<Leader>gvb",
       function()
         require("snacks").picker.git_branches {
           all = true, -- Show both local and remote branches
@@ -21,12 +18,12 @@ return {
           end,
         }
       end,
-      desc = "Set gutter base to branch (session)",
+      desc = "Set signs base to branch (session)",
     },
 
-    -- Set gutter base to a commit (session-wide)
+    -- Set signs base to a commit (session-wide)
     {
-      "<Leader>ghc",
+      "<Leader>gvc",
       function()
         require("snacks").picker.git_log {
           confirm = function(picker, item)
@@ -39,14 +36,14 @@ return {
           end,
         }
       end,
-      desc = "Set gutter base to commit (session)",
+      desc = "Set signs base to commit (session)",
     },
 
-    -- Reset gutter base back to HEAD/index (session-wide)
+    -- Reset signs base back to HEAD/index (session-wide)
     {
-      "<Leader>ghr",
+      "<Leader>gvr",
       function() require("gitsigns").change_base(nil, true) end,
-      desc = "Reset gutter base to HEAD (session)",
+      desc = "Reset signs base to HEAD (session)",
     },
   },
 }
