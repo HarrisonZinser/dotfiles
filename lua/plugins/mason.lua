@@ -23,9 +23,6 @@ return {
         -- install debuggers
         "debugpy",
         "codelldb", -- C++ debugger (LLDB-based)
-
-        -- install any other package
-        "tree-sitter-cli",
       },
     },
   },
