@@ -20,7 +20,6 @@ return {
     on_create = function(t)
       vim.opt_local.foldcolumn = "0"
       vim.opt_local.signcolumn = "no"
-      vim.keymap.set("t", "jk", [[<C-\><C-n>]], { desc = "Exit terminal mode", buffer = t.bufnr })
       if t.hidden then
         local function toggle() t:toggle() end
         vim.keymap.set({ "n", "t", "i" }, "<C-'>", toggle, { desc = "Toggle terminal", buffer = t.bufnr })

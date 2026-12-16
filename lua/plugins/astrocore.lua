@@ -97,6 +97,10 @@ return {
         -- setting a mapping to false will disable it
         -- ["<C-S>"] = false,
       },
+      t = {
+        -- exit terminal mode in every terminal buffer (toggleterm, :terminal, etc.)
+        ["jk"] = { [[<C-\><C-n>]], desc = "Exit terminal mode" },
+      },
     },
   },
 }
