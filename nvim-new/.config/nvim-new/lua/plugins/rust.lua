@@ -25,13 +25,14 @@ local SETTINGS = {
   },
 }
 
--- Root selection: one rust-analyzer for each Cargo workspace. A file whose
--- crate is a local package of a running server (a workspace member or a path
--- dependency) joins that server. Thus a jump from catalog/imu into core does
--- not start a second server for all of core.
+-- Root selection: one rust-analyzer for each repository. Its linkedProjects
+-- list starts with the Cargo workspace of the first file. A file from a
+-- workspace that the server does not know adds that workspace, and the server
+-- loads it. Each crate is thus in memory one time, and only the workspaces
+-- that were opened are loaded.
 
-local last_root -- root of the server of the last Rust buffer entered
-local local_pkgs = {} -- root -> { [package dir] = true }, or false on failure
+local linked = {} -- server root -> list of workspace Cargo.toml paths
+local local_pkgs = {} -- workspace root -> { [package dir] = true }, or false on failure
 local host
 
 local function parse_local_pkgs(out)
@@ -51,77 +52,98 @@ end
 -- No --no-deps: path dependencies outside the workspace show only in the full
 -- graph. --filter-platform keeps --offline from failing on crates of other
 -- targets that were never downloaded.
-local function metadata_cmd(root)
+local function metadata_cmd(ws)
   if not host then
     local out = vim.system({ "rustc", "-vV" }, { text = true }):wait()
     host = (out.stdout or ""):match "host: (%S+)" or "x86_64-unknown-linux-gnu"
   end
   return {
     "cargo", "metadata", "--format-version", "1", "--offline",
-    "--filter-platform", host, "--manifest-path", root .. "/Cargo.toml",
+    "--filter-platform", host, "--manifest-path", ws .. "/Cargo.toml",
   }
 end
 
--- Fills the cache in the background, so the first jump does not wait.
-local function warm_local_pkgs(root)
-  if local_pkgs[root] ~= nil then return end
-  vim.system(metadata_cmd(root), { text = true }, function(out)
+-- Fills the cache in the background, so a later file does not wait.
+local function warm_local_pkgs(ws)
+  if local_pkgs[ws] ~= nil then return end
+  vim.system(metadata_cmd(ws), { text = true }, function(out)
     vim.schedule(function()
-      if local_pkgs[root] == nil then local_pkgs[root] = parse_local_pkgs(out) end
+      if local_pkgs[ws] == nil then local_pkgs[ws] = parse_local_pkgs(out) end
     end)
   end)
 end
 
-local function get_local_pkgs(root)
-  if local_pkgs[root] == nil then
-    local_pkgs[root] = parse_local_pkgs(vim.system(metadata_cmd(root), { text = true }):wait())
+local function get_local_pkgs(ws)
+  if local_pkgs[ws] == nil then
+    local_pkgs[ws] = parse_local_pkgs(vim.system(metadata_cmd(ws), { text = true }):wait())
   end
-  return local_pkgs[root]
+  return local_pkgs[ws]
+end
+
+-- True if a linked workspace already holds the crate, as a member or as a
+-- path dependency.
+local function is_loaded(manifests, crate_dir)
+  for _, manifest in ipairs(manifests) do
+    local set = get_local_pkgs(vim.fs.dirname(manifest))
+    if set and set[crate_dir] then return true end
+  end
+  return false
 end
 
 local function ra_root_dir(file_name, default_fn)
+  local ws = default_fn(file_name) -- Cargo workspace root of the file
   local crate_dir = vim.fs.root(file_name, "Cargo.toml")
-  if crate_dir then
-    crate_dir = vim.fs.normalize(crate_dir)
-    -- Roots of the running servers, last used first.
-    local roots, seen = {}, {}
-    local function add(root)
-      if root and not seen[root] then
-        seen[root] = true
-        roots[#roots + 1] = root
-      end
-    end
-    add(last_root)
-    for _, client in ipairs(vim.lsp.get_clients { name = "rust-analyzer" }) do
-      add(client.config.root_dir)
-    end
-    for _, root in ipairs(roots) do
-      local set = get_local_pkgs(root)
-      if set and set[crate_dir] then return root end
+  if not ws or not crate_dir or not vim.uv.fs_stat(ws .. "/Cargo.toml") then return ws end
+  ws = vim.fs.normalize(ws)
+  local root = vim.fs.normalize(vim.fs.root(ws, ".git") or ws)
+  local manifest = ws .. "/Cargo.toml"
+
+  local manifests = linked[root] or {}
+  linked[root] = manifests
+  if vim.list_contains(manifests, manifest) or is_loaded(manifests, vim.fs.normalize(crate_dir)) then
+    return root
+  end
+  manifests[#manifests + 1] = manifest
+  warm_local_pkgs(ws)
+
+  -- A running server reads the new list when it gets this notification.
+  for _, client in ipairs(vim.lsp.get_clients { name = "rust-analyzer" }) do
+    if client.config.root_dir == root then
+      local ra = client.settings["rust-analyzer"] or {}
+      ra.linkedProjects = vim.deepcopy(manifests)
+      client.settings["rust-analyzer"] = ra
+      client:notify("workspace/didChangeConfiguration", { settings = client.settings })
+      vim.notify("rust-analyzer: added workspace " .. ws)
     end
   end
-  return default_fn(file_name)
+  return root
 end
 
-local function track_ra_roots()
-  local group = vim.api.nvim_create_augroup("user_rust_analyzer_root", { clear = true })
-  vim.api.nvim_create_autocmd({ "BufEnter", "LspAttach" }, {
-    group = group,
-    callback = function(args)
-      local client = vim.lsp.get_clients({ bufnr = args.buf, name = "rust-analyzer" })[1]
-      local root = client and client.config.root_dir
-      if root then
-        last_root = root
-        warm_local_pkgs(root)
-      end
-    end,
-  })
+local function ra_settings(root, default_settings)
+  local settings = vim.deepcopy(default_settings or {})
+  local manifests = root and linked[vim.fs.normalize(root)]
+  if manifests and #manifests > 0 then
+    settings["rust-analyzer"] = settings["rust-analyzer"] or {}
+    settings["rust-analyzer"].linkedProjects = vim.deepcopy(manifests)
+  end
+  return settings
+end
+
+local function ra_setup_commands()
   -- Workspace members or path dependencies can change.
   vim.api.nvim_create_autocmd("BufWritePost", {
-    group = group,
+    group = vim.api.nvim_create_augroup("user_rust_analyzer_root", { clear = true }),
     pattern = { "Cargo.toml", "Cargo.lock" },
     callback = function() local_pkgs = {} end,
   })
+  vim.api.nvim_create_user_command("RustLinked", function()
+    vim.notify(vim.inspect(linked))
+  end, { desc = "Show the workspaces that rust-analyzer has loaded" })
+  -- After this command, `:RustAnalyzer restart` starts again with only the
+  -- workspaces of the files that open from then on.
+  vim.api.nvim_create_user_command("RustLinkedReset", function()
+    linked = {}
+  end, { desc = "Forget the loaded rust-analyzer workspaces" })
 end
 
 ---@type LazySpec
@@ -143,14 +165,14 @@ return {
         adapter = cfg.get_codelldb_adapter()
       end
 
-      -- Memory limit for each rust-analyzer and its cargo child processes. Past
-      -- the limit the kernel stops only this scope, so the machine does not swap.
-      -- Override with RA_MEMORY_MAX, for example RA_MEMORY_MAX=12G.
+      -- Memory limit for rust-analyzer and its cargo child processes. Past the
+      -- limit the kernel stops only this scope, so the machine does not swap.
+      -- Override with RA_MEMORY_MAX, for example RA_MEMORY_MAX=16G.
       local ra_cmd = { "rust-analyzer" }
       if vim.fn.executable "systemd-run" == 1 then
         ra_cmd = {
           "systemd-run", "--user", "--scope", "--quiet", "--collect",
-          "-p", "MemoryMax=" .. (vim.env.RA_MEMORY_MAX or "8G"),
+          "-p", "MemoryMax=" .. (vim.env.RA_MEMORY_MAX or "12G"),
           "-p", "MemorySwapMax=0",
           "rust-analyzer",
         }
@@ -162,6 +184,7 @@ return {
           require("rustaceanvim.config.server").create_client_capabilities()
         ),
         root_dir = ra_root_dir,
+        settings = ra_settings,
         default_settings = SETTINGS,
       }
       return {
@@ -172,7 +195,7 @@ return {
     end,
     config = function(_, opts)
       vim.g.rustaceanvim = vim.tbl_deep_extend("keep", vim.g.rustaceanvim or {}, opts)
-      track_ra_roots()
+      ra_setup_commands()
     end,
   },
   {
