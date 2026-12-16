@@ -8,3 +8,4 @@ secrets/
 *.swo
 *~
 .DS_Store
+*.bak
