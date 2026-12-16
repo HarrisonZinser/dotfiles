@@ -132,7 +132,7 @@ return {
     { "<Leader>fp", pick "projects", desc = "Find projects" },
     { "<Leader>fr", pick "registers", desc = "Find registers" },
     { "<Leader>fs", pick "smart", desc = "Find buffers/recent/files" },
-    { "<Leader>ft", pick "colorschemes", desc = "Find themes" },
+    { "<Leader>ft", function() require("utils.theme_picker").open() end, desc = "Find themes" },
     { "<Leader>fT", function() require("snacks").picker.todo_comments() end, desc = "Find TODOs" },
     { "<Leader>fu", pick "undo", desc = "Find undo history" },
     { "<Leader>fw", pick "grep", desc = "Find words" },

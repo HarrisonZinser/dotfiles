@@ -1,4 +1,4 @@
--- Colorschemes. Switch with <Leader>ft (snacks colorscheme picker, previews as you move).
+-- Colorschemes. Switch with <Leader>ft (lua/utils/theme_picker.lua: dark/light grouped, previews as you move).
 -- The last chosen scheme is saved and restored on the next start.
 --
 -- Themes are loaded eagerly (`lazy = false`) so they all show up in the picker; they only
