@@ -10,6 +10,7 @@ Shell (`bash`) and `git` configs are intentionally kept out of this repo so mach
 - `kitty` — `~/.config/kitty`
 - `ghostty` — `~/.config/ghostty`
 - `starship` — `~/.config/starship.toml`
+- `bash-functions` — `~/.config/bash/functions/*.sh`, shared shell functions (no secrets, no machine paths)
 
 ## Bootstrap on a new machine
 
@@ -33,3 +34,16 @@ stow nvim            # link one package
 stow -D kitty        # unlink one package
 stow -R nvim         # restow after adding/moving files
 ```
+
+## Shell functions
+
+`.bashrc` stays out of this repo. The `bash-functions` package holds only functions that are safe to share. Add this loader to `~/.bashrc` or `~/.bash_aliases` on each machine:
+
+```bash
+for _f in "$HOME"/.config/bash/functions/*.sh; do
+    [ -r "$_f" ] && . "$_f"
+done
+unset _f
+```
+
+- `nvim.sh` — `nvim-new`, `astronvim`, `nvs` (headless Neovim server, reattach with `nvs`), `nvt` (Neovim in tmux)

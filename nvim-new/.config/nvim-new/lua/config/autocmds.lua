@@ -132,3 +132,12 @@ autocmd("User", "highlight_url_toggle", {
   end,
 })
 
+-- smart-splits sets kitty's IS_NVIM user var by writing to stdout, which goes nowhere when
+-- Neovim runs as a headless server (nvs). Send it to the attached UI instead, otherwise
+-- kitty keeps <C-h/j/k/l> and <A-h/j/k/l> for itself. nvs clears the var on detach.
+autocmd({ "UIEnter", "VimResume" }, "kitty_is_nvim", {
+  desc = "Tell kitty that Neovim has the focus of this window",
+  callback = function()
+    if vim.env.KITTY_LISTEN_ON then vim.api.nvim_ui_send "\027]1337;SetUserVar=IS_NVIM=MQo\007" end
+  end,
+})
