@@ -172,6 +172,23 @@ return {
       -- uses its own cargo-aware root detection.
       astrolsp_opts.root_dir = nil
       local server = {
+        -- LOCAL: rust-analyzer resolves relative `linkedProjects` against the
+        -- root dir. In a repo with no root Cargo.toml (several detached
+        -- workspaces), rustaceanvim's default root is the nearest workspace,
+        -- so `.vscode/settings.json` paths resolve wrongly. Use the folder that
+        -- holds a `.vscode/settings.json` declaring `linkedProjects` instead.
+        root_dir = function(file_name, default_fn)
+          local root = vim.fs.root(file_name, ".vscode")
+          if root then
+            local f = io.open(root .. "/.vscode/settings.json", "r")
+            if f then
+              local text = f:read "*a"
+              f:close()
+              if text:find("rust-analyzer.linkedProjects", 1, true) then return root end
+            end
+          end
+          return default_fn(file_name)
+        end,
         ---@type table | (fun(project_root:string|nil, default_settings: table|nil):table) -- The rust-analyzer settings or a function that creates them.
         settings = function(project_root, default_settings)
           local astrolsp_settings = astrolsp_opts.settings or {}
