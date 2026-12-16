@@ -53,7 +53,16 @@ return {
         warn = icons.DiagnosticWarn,
       },
     },
-    picker = { ui_select = true },
+    picker = {
+      ui_select = true,
+      actions = {
+        preview_to_scratch = function(picker, item) require("utils.scratch").preview_to_scratch(picker, item) end,
+      },
+      win = {
+        input = { keys = { ["<A-o>"] = { "preview_to_scratch", mode = { "n", "i" } } } },
+        list = { keys = { ["<A-o>"] = "preview_to_scratch" } },
+      },
+    },
     scope = { filter = normal_buffer },
     statuscolumn = { folds = { open = true, git_hl = false } },
     zen = {
@@ -126,7 +135,17 @@ return {
     { "<Leader>fk", pick "keymaps", desc = "Find keymaps" },
     { "<Leader>fl", pick "lines", desc = "Find lines" },
     { "<Leader>fm", pick "man", desc = "Find man" },
-    { "<Leader>fn", pick "notifications", desc = "Find notifications" },
+    {
+      "<Leader>fn",
+      pick("notifications", {
+        confirm = function(picker, item)
+          local notif = item and item.item
+          local title = notif and ("notification %s %s"):format(os.date("%H:%M:%S", notif.added), notif.title or "")
+          require("utils.scratch").preview_to_scratch(picker, item, { title = title })
+        end,
+      }),
+      desc = "Find notifications",
+    },
     { "<Leader>fo", pick "recent", desc = "Find old files" },
     { "<Leader>fO", pick("recent", { filter = { cwd = true } }), desc = "Find old files (cwd)" },
     { "<Leader>fp", pick "projects", desc = "Find projects" },
