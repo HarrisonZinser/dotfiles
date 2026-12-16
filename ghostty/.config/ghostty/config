@@ -1,0 +1,142 @@
+# Font configuration
+# Nerd Font patched variant: supplies the Private Use Area glyphs that starship
+# uses for its module symbols (e.g. U+E0A0 branch icon in git_branch).
+# Plain "JetBrains Mono" lacks them and renders blanks.
+font-family = JetBrainsMono Nerd Font
+
+# Optional: Improve rendering quality (uncomment to enable)
+# font-thicken = false
+# font-synthetic-style = false
+
+# Optional: Adjust spacing (uncomment to enable)
+# adjust-cell-width = 0
+# adjust-cell-height = 0
+
+# Disable font ligatures completely
+# This prevents operators like ->, ==, != from being rendered as fancy combined glyphs
+# font-feature = -calt, -liga, -dlig
+
+# =============================================================================
+# Keybindings
+# =============================================================================
+# Design: terminal bindings deliberately avoid plain Ctrl, Alt, and the bare
+# Super/GUI key, because Neovim owns those (C-h/j/k/l window nav, C-s, C-q,
+# C-n/p completion, C-'/F7 terminal toggle, M-e autopairs).
+#
+# ACTIVE bindings use ctrl+shift (the native Linux modifier).
+#
+# The macOS equivalents (cmd/super) are included but COMMENTED OUT to avoid
+# clashing with the Linux window manager. Ghostty has no config variables or
+# per-OS conditionals, so on your Mac: uncomment the "# keybind = cmd+..."
+# lines (and optionally comment the ctrl+shift ones if you prefer cmd there).
+#
+# Split focus uses h/j/k/l to match your vim muscle memory.
+# -----------------------------------------------------------------------------
+
+# --- Splits: create ----------------------------------------------------------
+# Split to the right (new pane beside current). "\" mirrors many tmux/wezterm setups.
+keybind = ctrl+shift+backslash=new_split:right
+# keybind = cmd+d=new_split:right
+# Split downward (new pane below current).
+keybind = ctrl+shift+minus=new_split:down
+# keybind = cmd+shift+d=new_split:down
+# Auto split along the larger dimension.
+keybind = ctrl+shift+enter=new_split:auto
+# keybind = cmd+shift+enter=new_split:auto
+
+# --- Splits: move focus (vim-style h/j/k/l) ----------------------------------
+keybind = ctrl+shift+h=goto_split:left
+keybind = ctrl+shift+j=goto_split:down
+keybind = ctrl+shift+k=goto_split:up
+keybind = ctrl+shift+l=goto_split:right
+# keybind = cmd+alt+h=goto_split:left
+# keybind = cmd+alt+j=goto_split:down
+# keybind = cmd+alt+k=goto_split:up
+# keybind = cmd+alt+l=goto_split:right
+# Cycle through splits in creation order.
+keybind = ctrl+shift+p=goto_split:previous
+keybind = ctrl+shift+n=goto_split:next
+# keybind = cmd+alt+left=goto_split:previous
+# keybind = cmd+alt+right=goto_split:next
+
+# --- Splits: close, zoom, equalize -------------------------------------------
+# Close the current split/surface (tab or window if it is the last one).
+keybind = ctrl+shift+w=close_surface
+# keybind = cmd+w=close_surface
+# Zoom current split to fill the tab; press again to restore.
+keybind = ctrl+shift+z=toggle_split_zoom
+# keybind = cmd+shift+z=toggle_split_zoom
+# Reset all splits to equal size.
+keybind = ctrl+shift+e=equalize_splits
+# keybind = cmd+shift+e=equalize_splits
+
+# --- Splits: resize ----------------------------------------------------------
+keybind = ctrl+shift+up=resize_split:up,20
+keybind = ctrl+shift+down=resize_split:down,20
+keybind = ctrl+shift+left=resize_split:left,20
+keybind = ctrl+shift+right=resize_split:right,20
+# keybind = cmd+ctrl+up=resize_split:up,20
+# keybind = cmd+ctrl+down=resize_split:down,20
+# keybind = cmd+ctrl+left=resize_split:left,20
+# keybind = cmd+ctrl+right=resize_split:right,20
+
+# --- Tabs --------------------------------------------------------------------
+keybind = ctrl+shift+t=new_tab
+# keybind = cmd+t=new_tab
+keybind = ctrl+shift+bracket_right=next_tab
+keybind = ctrl+shift+bracket_left=previous_tab
+# keybind = cmd+shift+bracket_right=next_tab
+# keybind = cmd+shift+bracket_left=previous_tab
+keybind = ctrl+shift+one=goto_tab:1
+keybind = ctrl+shift+two=goto_tab:2
+keybind = ctrl+shift+three=goto_tab:3
+keybind = ctrl+shift+four=goto_tab:4
+keybind = ctrl+shift+five=goto_tab:5
+keybind = ctrl+shift+six=goto_tab:6
+keybind = ctrl+shift+seven=goto_tab:7
+keybind = ctrl+shift+eight=goto_tab:8
+keybind = ctrl+shift+nine=goto_tab:9
+# keybind = cmd+one=goto_tab:1
+# keybind = cmd+two=goto_tab:2
+# keybind = cmd+three=goto_tab:3
+# keybind = cmd+four=goto_tab:4
+# keybind = cmd+five=goto_tab:5
+# keybind = cmd+six=goto_tab:6
+# keybind = cmd+seven=goto_tab:7
+# keybind = cmd+eight=goto_tab:8
+# keybind = cmd+nine=goto_tab:9
+
+# --- Windows -----------------------------------------------------------------
+keybind = ctrl+shift+o=new_window
+# keybind = cmd+n=new_window
+
+# --- Font size ---------------------------------------------------------------
+# On Linux, ctrl+shift+minus is taken by split-down, so font-decrease keeps
+# Ghostty's built-in ctrl+minus default; increase/reset get ctrl+shift keys.
+keybind = ctrl+shift+equal=increase_font_size:1
+keybind = ctrl+minus=decrease_font_size:1
+keybind = ctrl+shift+zero=reset_font_size
+# keybind = cmd+equal=increase_font_size:1
+# keybind = cmd+minus=decrease_font_size:1
+# keybind = cmd+zero=reset_font_size
+
+# --- Clipboard ---------------------------------------------------------------
+keybind = performable:ctrl+shift+c=copy_to_clipboard
+keybind = ctrl+shift+v=paste_from_clipboard
+# keybind = performable:cmd+c=copy_to_clipboard
+# keybind = cmd+v=paste_from_clipboard
+
+# --- Search / scrollback -----------------------------------------------------
+keybind = ctrl+shift+f=start_search
+# keybind = cmd+f=start_search
+
+# --- Utility -----------------------------------------------------------------
+keybind = ctrl+shift+comma=reload_config
+# keybind = cmd+comma=reload_config
+keybind = ctrl+shift+period=toggle_command_palette
+# keybind = cmd+shift+period=toggle_command_palette
+
+# --- macOS quick (drop-down) terminal ----------------------------------------
+# Global hotkey; requires Accessibility permission on macOS. No effect on Linux.
+# keybind = global:cmd+backquote=toggle_quick_terminal
+

@@ -1,0 +1,8 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+
+# Everything not listed here stays at the starship default.
+# Inspect the effective result with:  starship print-config
+# See per-module cost with:          starship timings
+
+[aws]
+disabled = true

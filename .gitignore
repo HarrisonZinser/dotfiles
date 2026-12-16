@@ -1,0 +1,10 @@
+# Local / machine-specific overrides (never commit)
+*.local
+*.local.conf
+secrets/
+
+# Editor / OS junk
+*.swp
+*.swo
+*~
+.DS_Store
