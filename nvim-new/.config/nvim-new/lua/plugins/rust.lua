@@ -6,7 +6,8 @@
 local SETTINGS = {
   ["rust-analyzer"] = {
     files = { exclude = { ".direnv", ".git", "target" } },
-    check = { command = "clippy", extraArgs = { "--no-deps" } },
+    -- workspace = false: check only the crate of the saved file
+    check = { command = "clippy", extraArgs = { "--no-deps" }, workspace = false },
     cargo = {
       allFeatures = true, -- Analyze with all Cargo features enabled
       -- Give rust-analyzer its own build dir (target/rust-analyzer) so it never
@@ -16,6 +17,9 @@ local SETTINGS = {
       extraArgs = { "--profile", "rust-analyzer" },
     },
     procMacro = { enable = true }, -- Expand proc macros (e.g. #[component])
+    -- Do not index every workspace at start. rust-analyzer analyses a crate
+    -- when a file of it opens. Keeps memory low with many linkedProjects.
+    cachePriming = { enable = false },
   },
 }
 
@@ -38,7 +42,21 @@ return {
         adapter = cfg.get_codelldb_adapter()
       end
 
+      -- Memory limit for rust-analyzer and its cargo child processes. Past the
+      -- limit the kernel stops only this scope, so the machine does not swap.
+      -- Override with RA_MEMORY_MAX, for example RA_MEMORY_MAX=16G.
+      local ra_cmd = { "rust-analyzer" }
+      if vim.fn.executable "systemd-run" == 1 then
+        ra_cmd = {
+          "systemd-run", "--user", "--scope", "--quiet", "--collect",
+          "-p", "MemoryMax=" .. (vim.env.RA_MEMORY_MAX or "12G"),
+          "-p", "MemorySwapMax=0",
+          "rust-analyzer",
+        }
+      end
+
       local server = {
+        cmd = ra_cmd,
         capabilities = require("blink.cmp").get_lsp_capabilities(
           require("rustaceanvim.config.server").create_client_capabilities()
         ),

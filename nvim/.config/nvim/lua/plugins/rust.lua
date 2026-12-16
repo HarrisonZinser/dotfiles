@@ -64,6 +64,7 @@ return {
               },
               check = {
                 command = "clippy",
+                workspace = false, -- LOCAL: check only the crate of the saved file
                 extraArgs = {
                   "--no-deps",
                 },
