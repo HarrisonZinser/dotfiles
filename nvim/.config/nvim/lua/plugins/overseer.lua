@@ -29,6 +29,10 @@ return {
       },
     }
   end,
+  config = function(_, opts)
+    require("overseer").setup(opts)
+    vim.api.nvim_exec_autocmds("User", { pattern = "OverseerSetup", modeline = false })
+  end,
   dependencies = {
     { "AstroNvim/astroui", opts = { icons = { Overseer = "" } } },
     {

@@ -43,6 +43,7 @@ return {
         spell = false, -- sets vim.opt.spell
         signcolumn = "yes", -- sets vim.opt.signcolumn to yes
         wrap = false, -- sets vim.opt.wrap
+        exrc = true, -- enable per-project .nvim.lua (with Neovim trust prompt)
         fillchars = {
           diff = "╱",        -- Unicode diagonal for diff deletions
           fold = "·",        -- middle dot for folds
