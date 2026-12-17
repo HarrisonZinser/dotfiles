@@ -23,7 +23,10 @@ astronvim() {
 # nvs: Neovim as a headless server. The terminal is only a UI client.
 nvs() {
     local bin="$HOME/.local/share/bob/v$NVIM_NEW_VERSION/bin/nvim"
-    local sock="${XDG_RUNTIME_DIR:-/tmp}/nvim-new-$(basename "$PWD").sock"
+    # The hash of the full path keeps directories with the same name apart.
+    local hash
+    hash="$(printf '%s' "$PWD" | sha256sum | cut -c1-8)"
+    local sock="${XDG_RUNTIME_DIR:-/tmp}/nvim-new-$(basename "$PWD")-$hash.sock"
     if ! "$bin" --server "$sock" --remote-expr 1 >/dev/null 2>&1; then
         command rm -f "$sock"
         NVIM_APPNAME=nvim-new setsid -f "$bin" --headless --listen "$sock" >/dev/null 2>&1
