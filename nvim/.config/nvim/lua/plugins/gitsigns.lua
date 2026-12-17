@@ -1,5 +1,4 @@
 -- gitsigns.nvim
--- Extends the AstroNvim core gitsigns spec
 -- Documentation: https://github.com/lewis6991/gitsigns.nvim
 
 -- Set the signs base for every attached buffer.
@@ -43,9 +42,43 @@ local function set_base(rev)
   done()
 end
 
+local SIGN = { text = require("utils.icons").GitSign }
+local SIGNS = {
+  add = SIGN,
+  change = SIGN,
+  delete = SIGN,
+  topdelete = SIGN,
+  changedelete = SIGN,
+  untracked = SIGN,
+}
+
+local function on_attach(bufnr)
+  local gs = require "gitsigns"
+  local function map(mode, lhs, rhs, desc) vim.keymap.set(mode, lhs, rhs, { buffer = bufnr, desc = desc }) end
+  local function selection() return { vim.fn.line ".", vim.fn.line "v" } end
+
+  map("n", "<Leader>gl", function() gs.blame_line() end, "View Git blame")
+  map("n", "<Leader>gL", function() gs.blame_line { full = true } end, "View full Git blame")
+  map("n", "<Leader>gp", function() gs.preview_hunk_inline() end, "Preview Git hunk")
+  map("n", "<Leader>gr", function() gs.reset_hunk() end, "Reset Git hunk")
+  map("x", "<Leader>gr", function() gs.reset_hunk(selection()) end, "Reset Git hunk")
+  map("n", "<Leader>gR", function() gs.reset_buffer() end, "Reset Git buffer")
+  map("n", "<Leader>gs", function() gs.stage_hunk() end, "Stage/Unstage Git hunk")
+  map("x", "<Leader>gs", function() gs.stage_hunk(selection()) end, "Stage Git hunk")
+  map("n", "<Leader>gS", function() gs.stage_buffer() end, "Stage Git buffer")
+  map("n", "<Leader>gd", function() gs.diffthis() end, "View Git diff")
+  map("n", "[G", function() gs.nav_hunk "first" end, "First Git hunk")
+  map("n", "]G", function() gs.nav_hunk "last" end, "Last Git hunk")
+  map("n", "]g", function() gs.nav_hunk "next" end, "Next Git hunk")
+  map("n", "[g", function() gs.nav_hunk "prev" end, "Previous Git hunk")
+  map({ "o", "x" }, "ig", ":<C-U>Gitsigns select_hunk<CR>", "inside Git hunk")
+end
+
 ---@type LazySpec
 return {
   "lewis6991/gitsigns.nvim",
+  event = { "BufReadPost", "BufNewFile" },
+  opts = { signs = SIGNS, signs_staged = SIGNS, on_attach = on_attach },
   keys = {
     -- Set signs base to a branch (session-wide)
     {

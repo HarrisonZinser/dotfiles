@@ -4,7 +4,6 @@
 ---@type LazySpec
 return {
   "sindrets/diffview.nvim",
-  event = "User AstroGitFile", -- Lazy load when working with git files
   cmd = { "DiffviewOpen", "DiffviewClose", "DiffviewToggleFiles", "DiffviewFocusFiles", "DiffviewFileHistory" },
   keys = (function()
     local prefix = "<leader>gD"
@@ -12,8 +11,6 @@ return {
       -- <leader>gd - Gitsigns diff for current file only (lowercase d)
 
       -- submenu - Diff operations
-      { prefix, group = "Diffview" },
-
       -- Open diff view
       {
         prefix .. "d",
@@ -117,14 +114,6 @@ return {
       file_history_panel = {
         { "n", "<leader>c", "<cmd>DiffviewClose<CR>", { desc = "Close Diffview" } },
       },
-    },
-  },
-  specs = {
-    -- Optional integration with Neogit (if you install it later)
-    {
-      "NeogitOrg/neogit",
-      optional = true,
-      opts = { integrations = { diffview = true } },
     },
   },
 }

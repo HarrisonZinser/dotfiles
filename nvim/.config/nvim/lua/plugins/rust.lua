@@ -1,234 +1,209 @@
--- Rust language support.
---
--- Vendored from AstroCommunity `pack.rust` + `pack.toml`:
---   https://github.com/AstroNvim/astrocommunity/tree/main/lua/astrocommunity/pack/rust
---   upstream commit c55e6c1 (2026-04-17)
---
--- Local changes from upstream are marked with `-- LOCAL:` comments.
+-- Rust language support: rustaceanvim and crates.nvim.
 --
 -- rust-analyzer comes from rustup (`rustup component add rust-analyzer`), NOT
 -- Mason, so its version follows each project's `rust-toolchain.toml`.
 
+local SETTINGS = {
+  ["rust-analyzer"] = {
+    files = { exclude = { ".direnv", ".git", "target" } },
+    -- workspace = false: check only the crate of the saved file
+    -- allTargets = false: do not build tests, benches and examples on save
+    check = { command = "clippy", extraArgs = { "--no-deps" }, workspace = false, allTargets = false },
+    cargo = {
+      allFeatures = true, -- Analyze with all Cargo features enabled
+      -- Give rust-analyzer its own build dir (target/rust-analyzer) so it never
+      -- holds the Cargo lock that a terminal `cargo build`/`cargo test` needs.
+      -- Costs extra disk.
+      extraEnv = { CARGO_PROFILE_RUST_ANALYZER_INHERITS = "dev" },
+      extraArgs = { "--profile", "rust-analyzer" },
+    },
+    procMacro = { enable = true }, -- Expand proc macros (e.g. #[component])
+    -- Do not index the full workspace at start. rust-analyzer analyses a crate
+    -- when a file of it opens. Set to true for faster first answers and more
+    -- memory.
+    cachePriming = { enable = false },
+  },
+}
+
+-- Root selection: one rust-analyzer for each repository. Its linkedProjects
+-- list starts with the Cargo workspace of the first file. A file from a
+-- workspace that the server does not know adds that workspace, and the server
+-- loads it. Each crate is thus in memory one time, and only the workspaces
+-- that were opened are loaded.
+
+local linked = {} -- server root -> list of workspace Cargo.toml paths
+local local_pkgs = {} -- workspace root -> { [package dir] = true }, or false on failure
+local host
+
+local function parse_local_pkgs(out)
+  if out.code ~= 0 or not out.stdout then return false end
+  local ok, meta = pcall(vim.json.decode, out.stdout)
+  if not ok or type(meta) ~= "table" or not meta.packages then return false end
+  local set = {}
+  for _, pkg in ipairs(meta.packages) do
+    -- Registry and git packages have a source. Local packages do not.
+    if pkg.source == nil or pkg.source == vim.NIL then
+      set[vim.fs.normalize(vim.fs.dirname(pkg.manifest_path))] = true
+    end
+  end
+  return set
+end
+
+-- No --no-deps: path dependencies outside the workspace show only in the full
+-- graph. --filter-platform keeps --offline from failing on crates of other
+-- targets that were never downloaded.
+local function metadata_cmd(ws)
+  if not host then
+    local out = vim.system({ "rustc", "-vV" }, { text = true }):wait()
+    host = (out.stdout or ""):match "host: (%S+)" or "x86_64-unknown-linux-gnu"
+  end
+  return {
+    "cargo", "metadata", "--format-version", "1", "--offline",
+    "--filter-platform", host, "--manifest-path", ws .. "/Cargo.toml",
+  }
+end
+
+-- Fills the cache in the background, so a later file does not wait.
+local function warm_local_pkgs(ws)
+  if local_pkgs[ws] ~= nil then return end
+  vim.system(metadata_cmd(ws), { text = true }, function(out)
+    vim.schedule(function()
+      if local_pkgs[ws] == nil then local_pkgs[ws] = parse_local_pkgs(out) end
+    end)
+  end)
+end
+
+local function get_local_pkgs(ws)
+  if local_pkgs[ws] == nil then
+    local_pkgs[ws] = parse_local_pkgs(vim.system(metadata_cmd(ws), { text = true }):wait())
+  end
+  return local_pkgs[ws]
+end
+
+-- True if a linked workspace already holds the crate, as a member or as a
+-- path dependency.
+local function is_loaded(manifests, crate_dir)
+  for _, manifest in ipairs(manifests) do
+    local set = get_local_pkgs(vim.fs.dirname(manifest))
+    if set and set[crate_dir] then return true end
+  end
+  return false
+end
+
+local function ra_root_dir(file_name, default_fn)
+  local ws = default_fn(file_name) -- Cargo workspace root of the file
+  local crate_dir = vim.fs.root(file_name, "Cargo.toml")
+  if not ws or not crate_dir or not vim.uv.fs_stat(ws .. "/Cargo.toml") then return ws end
+  ws = vim.fs.normalize(ws)
+  local root = vim.fs.normalize(vim.fs.root(ws, ".git") or ws)
+  local manifest = ws .. "/Cargo.toml"
+
+  local manifests = linked[root] or {}
+  linked[root] = manifests
+  if vim.list_contains(manifests, manifest) or is_loaded(manifests, vim.fs.normalize(crate_dir)) then
+    return root
+  end
+  manifests[#manifests + 1] = manifest
+  warm_local_pkgs(ws)
+
+  -- A running server reads the new list when it gets this notification.
+  for _, client in ipairs(vim.lsp.get_clients { name = "rust-analyzer" }) do
+    if client.config.root_dir == root then
+      local ra = client.settings["rust-analyzer"] or {}
+      ra.linkedProjects = vim.deepcopy(manifests)
+      client.settings["rust-analyzer"] = ra
+      client:notify("workspace/didChangeConfiguration", { settings = client.settings })
+      vim.notify("rust-analyzer: added workspace " .. ws)
+    end
+  end
+  return root
+end
+
+local function ra_settings(root, default_settings)
+  local settings = vim.deepcopy(default_settings or {})
+  local manifests = root and linked[vim.fs.normalize(root)]
+  if manifests and #manifests > 0 then
+    settings["rust-analyzer"] = settings["rust-analyzer"] or {}
+    settings["rust-analyzer"].linkedProjects = vim.deepcopy(manifests)
+  end
+  return settings
+end
+
+local function ra_setup_commands()
+  -- Workspace members or path dependencies can change.
+  vim.api.nvim_create_autocmd("BufWritePost", {
+    group = vim.api.nvim_create_augroup("user_rust_analyzer_root", { clear = true }),
+    pattern = { "Cargo.toml", "Cargo.lock" },
+    callback = function() local_pkgs = {} end,
+  })
+  vim.api.nvim_create_user_command("RustLinked", function()
+    vim.notify(vim.inspect(linked))
+  end, { desc = "Show the workspaces that rust-analyzer has loaded" })
+  -- After this command, `:RustAnalyzer restart` starts again with only the
+  -- workspaces of the files that open from then on.
+  vim.api.nvim_create_user_command("RustLinkedReset", function()
+    linked = {}
+  end, { desc = "Forget the loaded rust-analyzer workspaces" })
+end
+
 ---@type LazySpec
 return {
-  -- == pack.toml ==
-  {
-    "AstroNvim/astrocore",
-    optional = true,
-    ---@type AstroCoreOpts
-    opts = {
-      treesitter = { ensure_installed = { "toml" } },
-    },
-  },
-  {
-    "mason-org/mason-lspconfig.nvim",
-    optional = true,
-    opts = function(_, opts)
-      opts.ensure_installed = require("astrocore").list_insert_unique(opts.ensure_installed, { "taplo" })
-    end,
-  },
-  {
-    "WhoIsSethDaniel/mason-tool-installer.nvim",
-    optional = true,
-    opts = function(_, opts)
-      opts.ensure_installed = require("astrocore").list_insert_unique(opts.ensure_installed, { "taplo" })
-    end,
-  },
-
-  -- == pack.rust ==
-  {
-    "AstroNvim/astrocore",
-    optional = true,
-    ---@type AstroCoreOpts
-    opts = {
-      treesitter = { ensure_installed = { "rust" } },
-    },
-  },
-  {
-    "AstroNvim/astrolsp",
-    optional = true,
-    ---@param opts AstroLSPOpts
-    opts = {
-      handlers = { rust_analyzer = false }, -- disable setup of `rust_analyzer`
-      ---@diagnostic disable: missing-fields
-      config = {
-        rust_analyzer = {
-          settings = {
-            ["rust-analyzer"] = {
-              files = {
-                exclude = {
-                  ".direnv",
-                  ".git",
-                  "target",
-                },
-              },
-              check = {
-                command = "clippy",
-                workspace = false, -- LOCAL: check only the crate of the saved file
-                extraArgs = {
-                  "--no-deps",
-                },
-              },
-              -- LOCAL: user settings (previously in astrolsp.lua)
-              cargo = {
-                allFeatures = true, -- Analyze with all Cargo features enabled
-                -- LOCAL: README suggestion - give rust-analyzer its own build dir
-                -- (target/rust-analyzer) so it never holds the Cargo lock that a
-                -- terminal `cargo build`/`cargo test` needs. Costs extra disk.
-                extraEnv = { CARGO_PROFILE_RUST_ANALYZER_INHERITS = "dev" },
-                extraArgs = { "--profile", "rust-analyzer" },
-              },
-              procMacro = { enable = true }, -- Expand proc macros (e.g. #[component])
-            },
-          },
-        },
-      },
-    },
-  },
-  {
-    "jay-babu/mason-nvim-dap.nvim",
-    optional = true,
-    opts = function(_, opts)
-      opts.ensure_installed = require("astrocore").list_insert_unique(opts.ensure_installed, { "codelldb" })
-    end,
-  },
-  {
-    "WhoIsSethDaniel/mason-tool-installer.nvim",
-    optional = true,
-    opts = function(_, opts)
-      opts.ensure_installed = require("astrocore").list_insert_unique(opts.ensure_installed, { "codelldb" })
-    end,
-  },
-  {
-    "Saecki/crates.nvim",
-    event = { "BufRead Cargo.toml" },
-    opts = {
-      completion = {
-        crates = { enabled = true },
-      },
-      lsp = {
-        enabled = true,
-        on_attach = function(...) require("astrolsp").on_attach(...) end,
-        actions = true,
-        completion = true,
-        hover = true,
-      },
-    },
-  },
-  {
-    "nvim-neotest/neotest",
-    optional = true,
-    opts = function(_, opts)
-      if not opts.adapters then opts.adapters = {} end
-      local rustaceanvim_avail, rustaceanvim = pcall(require, "rustaceanvim.neotest")
-      if rustaceanvim_avail then table.insert(opts.adapters, rustaceanvim) end
-    end,
-  },
   {
     "mrcjkb/rustaceanvim",
-    version = vim.fn.has "nvim-0.12" == 1 and "^9" or "^8",
+    version = "^9",
     ft = "rust",
-    -- LOCAL: load codesettings so `.vscode/settings.json` (e.g. linkedProjects)
-    -- is merged into rust-analyzer settings by the hook below.
-    dependencies = { "mrjones2014/codesettings.nvim" },
-    specs = {
-      {
-        "AstroNvim/astrolsp",
-        optional = true,
-        ---@type AstroLSPOpts
-        opts = {
-          handlers = { rust_analyzer = false }, -- disable setup of `rust_analyzer`
-        },
-      },
-    },
+    dependencies = { "mason-org/mason.nvim", "saghen/blink.cmp" },
     opts = function()
-      local adapter
-      local codelldb_installed = pcall(function() return require("mason-registry").get_package "codelldb" end)
       local cfg = require "rustaceanvim.config"
-      if codelldb_installed then
-        local codelldb_path = vim.fn.exepath "codelldb"
-        local this_os = vim.uv.os_uname().sysname
-
-        local liblldb_path = vim.fn.expand "$MASON/share/lldb"
-        -- The path in windows is different
-        if this_os:find "Windows" then
-          liblldb_path = liblldb_path .. "\\bin\\lldb.dll"
-        else
-          -- The liblldb extension is .so for linux and .dylib for macOS
-          liblldb_path = liblldb_path .. "/lib/liblldb" .. (this_os == "Linux" and ".so" or ".dylib")
-        end
-        adapter = cfg.get_codelldb_adapter(codelldb_path, liblldb_path)
+      local adapter
+      local codelldb = vim.fn.exepath "codelldb"
+      if codelldb ~= "" then
+        -- The liblldb extension is .so for linux and .dylib for macOS
+        local ext = vim.uv.os_uname().sysname == "Linux" and ".so" or ".dylib"
+        adapter = cfg.get_codelldb_adapter(codelldb, vim.fn.expand "$MASON/share/lldb/lib/liblldb" .. ext)
       else
         adapter = cfg.get_codelldb_adapter()
       end
 
-      -- LOCAL: upstream reads `vim.lsp.config["rust_analyzer"]`, but AstroLSP
-      -- only registers a server there when its handler runs, and the handler
-      -- is disabled above. That silently dropped all settings plus AstroLSP's
-      -- on_attach (keymaps, codelens). `lsp_opts` registers and returns it.
-      local astrolsp_opts = require("astrolsp").lsp_opts "rust_analyzer"
-      -- Starting from AstroNvim v6, lsp_opts returns nvim-lspconfig's
-      -- root_dir(bufnr, on_dir) which is incompatible with rustaceanvim's
-      -- root_dir(file_name, default_fn) signature. Drop it so rustaceanvim
-      -- uses its own cargo-aware root detection.
-      astrolsp_opts.root_dir = nil
+      -- Memory limit for rust-analyzer and its cargo child processes. Past the
+      -- limit the kernel stops only this scope, so the machine does not swap.
+      -- Override with RA_MEMORY_MAX, for example RA_MEMORY_MAX=16G.
+      local ra_cmd = { "rust-analyzer" }
+      if vim.fn.executable "systemd-run" == 1 then
+        ra_cmd = {
+          "systemd-run", "--user", "--scope", "--quiet", "--collect",
+          "-p", "MemoryMax=" .. (vim.env.RA_MEMORY_MAX or "12G"),
+          "-p", "MemorySwapMax=0",
+          "rust-analyzer",
+        }
+      end
+
       local server = {
-        -- LOCAL: rust-analyzer resolves relative `linkedProjects` against the
-        -- root dir. In a repo with no root Cargo.toml (several detached
-        -- workspaces), rustaceanvim's default root is the nearest workspace,
-        -- so `.vscode/settings.json` paths resolve wrongly. Use the folder that
-        -- holds a `.vscode/settings.json` declaring `linkedProjects` instead.
-        root_dir = function(file_name, default_fn)
-          local root = vim.fs.root(file_name, ".vscode")
-          if root then
-            local f = io.open(root .. "/.vscode/settings.json", "r")
-            if f then
-              local text = f:read "*a"
-              f:close()
-              if text:find("rust-analyzer.linkedProjects", 1, true) then return root end
-            end
-          end
-          return default_fn(file_name)
-        end,
-        ---@type table | (fun(project_root:string|nil, default_settings: table|nil):table) -- The rust-analyzer settings or a function that creates them.
-        settings = function(project_root, default_settings)
-          local astrolsp_settings = astrolsp_opts.settings or {}
-
-          local merge_table = require("astrocore").extend_tbl(default_settings or {}, astrolsp_settings)
-
-          -- Merge the settings from `rustaceanvim` first.
-          local ra = require "rustaceanvim.config.server"
-          local settings = ra.load_rust_analyzer_settings(project_root, {
-            settings_file_pattern = "rust-analyzer.json",
-            default_settings = merge_table,
-          })
-
-          -- Merge the settings again from `codesettings` if available. This is
-          -- the recommended way of sharing project-local settings with VSCode
-          -- in newer versions of `rustaceanvim`.
-          local codesettings_avail, codesettings = pcall(require, "codesettings")
-          if codesettings_avail then
-            settings = codesettings.with_local_settings("rust-analyzer", { settings = settings }).settings
-          end
-          return settings
-        end,
+        cmd = ra_cmd,
+        capabilities = require("blink.cmp").get_lsp_capabilities(
+          require("rustaceanvim.config.server").create_client_capabilities()
+        ),
+        root_dir = ra_root_dir,
+        settings = ra_settings,
+        default_settings = SETTINGS,
       }
-      local final_server = require("astrocore").extend_tbl(astrolsp_opts, server)
       return {
-        server = final_server,
+        server = server,
         dap = { adapter = adapter, load_rust_types = true },
         tools = { enable_clippy = false },
       }
     end,
-    config = function(_, opts) vim.g.rustaceanvim = require("astrocore").extend_tbl(opts, vim.g.rustaceanvim) end,
+    config = function(_, opts)
+      vim.g.rustaceanvim = vim.tbl_deep_extend("keep", vim.g.rustaceanvim or {}, opts)
+      ra_setup_commands()
+    end,
   },
-
-  -- LOCAL: reads project `.vscode/settings.json` so VS Code and nvim share
-  -- rust-analyzer settings. Only wired into rust-analyzer (via the hook above),
-  -- other servers are unaffected.
   {
-    "mrjones2014/codesettings.nvim",
-    lazy = true,
-    opts = {},
+    "Saecki/crates.nvim",
+    event = "BufRead Cargo.toml",
+    opts = {
+      completion = { crates = { enabled = true } },
+      lsp = { enabled = true, actions = true, completion = true, hover = true },
+    },
   },
 }

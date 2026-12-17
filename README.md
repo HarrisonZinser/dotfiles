@@ -46,4 +46,4 @@ done
 unset _f
 ```
 
-- `nvim.sh` — `nvim-new`, `astronvim`, `nvs` (headless Neovim server, reattach with `nvs`), `nvt` (Neovim in tmux)
+- `nvim.sh` — `nvs` (headless Neovim server, reattach with `nvs`), `nvt` (Neovim in tmux)

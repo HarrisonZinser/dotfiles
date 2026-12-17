@@ -1,61 +1,29 @@
+---@type LazySpec
 return {
   "stevearc/overseer.nvim",
-  cmd = {
-    "OverseerOpen",
-    "OverseerClose",
-    "OverseerToggle",
-    "OverseerShell",
-    "OverseerRun",
-    "OverseerTaskAction",
+  cmd = { "OverseerOpen", "OverseerClose", "OverseerToggle", "OverseerShell", "OverseerRun", "OverseerTaskAction" },
+  keys = {
+    { "<Leader>Mt", "<Cmd>OverseerToggle<CR>", desc = "Toggle Overseer" },
+    { "<Leader>Mc", "<Cmd>OverseerShell<CR>", desc = "Run Command" },
+    { "<Leader>Mr", "<Cmd>OverseerRun<CR>", desc = "Run Task" },
+    { "<Leader>Ma", "<Cmd>OverseerTaskAction<CR>", desc = "Task Action" },
+    { "<Leader>Mi", "<Cmd>checkhealth overseer<CR>", desc = "Overseer Info" },
   },
-  ---@param opts overseer.Config
-  opts = function(_, opts)
-    local astrocore = require "astrocore"
-    if astrocore.is_available "toggleterm.nvim" then opts.strategy = "toggleterm" end
-
-    opts.disable_template_modules = { "overseer.template.vscode" }
-
-    opts.task_list = {
-      bindings = {
-        ["<C-l>"] = false,
-        ["<C-h>"] = false,
-        ["<C-k>"] = false,
+  opts = {
+    disable_template_modules = { "overseer.template.vscode" },
+    task_list = {
+      keymaps = {
+        -- keep <C-h/j/k/l> for window navigation
         ["<C-j>"] = false,
-        q = "<Cmd>close<CR>",
-        K = "IncreaseDetail",
-        J = "DecreaseDetail",
-        ["<C-p>"] = "ScrollOutputUp",
-        ["<C-n>"] = "ScrollOutputDown",
+        ["<C-k>"] = false,
+        ["<C-p>"] = "keymap.scroll_output_up",
+        ["<C-n>"] = "keymap.scroll_output_down",
       },
-    }
-  end,
+    },
+  },
   config = function(_, opts)
     require("overseer").setup(opts)
+    -- project .nvim.lua files use this event to register their tasks
     vim.api.nvim_exec_autocmds("User", { pattern = "OverseerSetup", modeline = false })
   end,
-  dependencies = {
-    { "AstroNvim/astroui", opts = { icons = { Overseer = "" } } },
-    {
-      "AstroNvim/astrocore",
-      opts = function(_, opts)
-        local maps = opts.mappings
-        local prefix = "<leader>M"
-        maps.n[prefix] = { desc = require("astroui").get_icon("Overseer", 1, true) .. "Overseer" }
-
-        maps.n[prefix .. "t"] = { "<Cmd>OverseerToggle<CR>", desc = "Toggle Overseer" }
-        maps.n[prefix .. "c"] = { "<Cmd>OverseerShell<CR>", desc = "Run Command" }
-        maps.n[prefix .. "r"] = { "<Cmd>OverseerRun<CR>", desc = "Run Task" }
-        maps.n[prefix .. "a"] = { "<Cmd>OverseerTaskAction<CR>", desc = "Task Action" }
-        maps.n[prefix .. "i"] = { "<Cmd>checkhealth overseer<CR>", desc = "Overseer Info" }
-      end,
-    },
-  },
-  specs = {
-    {
-      "catppuccin",
-      optional = true,
-      ---@type CatppuccinOptions
-      opts = { integrations = { overseer = true } },
-    },
-  },
 }

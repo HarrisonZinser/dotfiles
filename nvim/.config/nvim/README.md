@@ -1,34 +1,13 @@
-# AstroNvim Template
+# Neovim config
 
-**NOTE:** This is for AstroNvim v5+
+Plain [lazy.nvim](https://github.com/folke/lazy.nvim) config, no distribution. Needs Neovim 0.12+, `git`, `rg`,
+`node`, a C compiler and a Nerd Font. Mason installs the language servers and tools on first start.
+Rust also needs `rustup component add rust-analyzer`.
 
-A template for getting started with [AstroNvim](https://github.com/AstroNvim/AstroNvim)
+- `lua/config/`: options, keymaps, autocmds, `<Leader>u` toggles, LSP servers
+- `lua/plugins/`: one file per area, each with its own keymaps
+- `lua/utils/`: small helpers
+- `after/`: filetype settings and queries
 
-## 🛠️ Installation
-
-#### Make a backup of your current nvim and shared folder
-
-```shell
-mv ~/.config/nvim ~/.config/nvim.bak
-mv ~/.local/share/nvim ~/.local/share/nvim.bak
-mv ~/.local/state/nvim ~/.local/state/nvim.bak
-mv ~/.cache/nvim ~/.cache/nvim.bak
-```
-
-#### Create a new user repository from this template
-
-Press the "Use this template" button above to create a new repository to store your user configuration.
-
-You can also just clone this repository directly if you do not want to track your user configuration in GitHub.
-
-#### Clone the repository
-
-```shell
-git clone https://github.com/<your_user>/<your_repository> ~/.config/nvim
-```
-
-#### Start Neovim
-
-```shell
-nvim
-```
+Project settings: `.nvim.lua` (trusted with `:trust`) and `.nvim/settings.json` for LSP servers.
+Format Lua with `stylua .`.
