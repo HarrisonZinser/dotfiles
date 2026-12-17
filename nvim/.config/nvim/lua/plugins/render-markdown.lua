@@ -6,6 +6,11 @@ return {
   "MeanderingProgrammer/render-markdown.nvim",
   dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-mini/mini.icons" },
   ft = { "markdown" },
+  config = function(_, opts)
+    require("render-markdown").setup(opts)
+    -- Per-level heading colors for themes without a render-markdown integration
+    require("utils.markdown_highlights").setup()
+  end,
   ---@module "render-markdown"
   ---@type render.md.UserConfig
   opts = {
