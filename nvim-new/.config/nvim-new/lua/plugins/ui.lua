@@ -101,6 +101,34 @@ return {
     "akinsho/bufferline.nvim",
     event = "VeryLazy",
     dependencies = { "nvim-mini/mini.icons" },
+    -- Tab-scoped buffers: each tabpage tracks the buffers opened in it in
+    -- vim.t.bufs and the bufferline only shows those. Buffers opened in a throwaway tab (e.g.
+    -- diffview) vanish from the bufferline when that tab closes. Set up in init so tracking
+    -- starts before bufferline lazy loads.
+    init = function()
+      local function valid(b) return vim.api.nvim_buf_is_valid(b) and vim.bo[b].buflisted end
+      local group = vim.api.nvim_create_augroup("tab_scoped_buffers", { clear = true })
+      vim.t.bufs = vim.tbl_filter(valid, vim.api.nvim_list_bufs())
+      vim.api.nvim_create_autocmd({ "BufAdd", "BufEnter", "TabNewEntered" }, {
+        group = group,
+        desc = "Add buffer to the current tab's buffer list",
+        callback = function(args)
+          local bufs = vim.t.bufs or {}
+          if valid(args.buf) and not vim.tbl_contains(bufs, args.buf) then table.insert(bufs, args.buf) end
+          vim.t.bufs = vim.tbl_filter(valid, bufs)
+        end,
+      })
+      vim.api.nvim_create_autocmd("BufDelete", {
+        group = group,
+        desc = "Remove deleted buffer from every tab's buffer list",
+        callback = function(args)
+          for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
+            local bufs = vim.t[tab].bufs
+            if bufs then vim.t[tab].bufs = vim.tbl_filter(function(b) return b ~= args.buf end, bufs) end
+          end
+        end,
+      })
+    end,
     keys = {
       { "]b", function() require("bufferline").cycle(vim.v.count1) end, desc = "Next buffer" },
       { "[b", function() require("bufferline").cycle(-vim.v.count1) end, desc = "Previous buffer" },
@@ -147,6 +175,11 @@ return {
     opts = {
       options = {
         always_show_bufferline = true,
+        -- Only show buffers belonging to the current tab (see init above)
+        custom_filter = function(bufnr)
+          local bufs = vim.t.bufs
+          return not bufs or vim.tbl_contains(bufs, bufnr)
+        end,
         close_command = function(id) require("snacks").bufdelete(id) end,
         right_mouse_command = function(id) require("snacks").bufdelete(id) end,
         diagnostics = "nvim_lsp",
