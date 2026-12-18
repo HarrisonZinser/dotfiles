@@ -8,7 +8,6 @@ Shell (`bash`) and `git` configs are intentionally kept out of this repo so mach
 - `nvim` — `~/.config/nvim`
 - `tmux` — `~/.tmux.conf`
 - `kitty` — `~/.config/kitty`
-- `ghostty` — `~/.config/ghostty`
 - `starship` — `~/.config/starship.toml`
 - `bash-functions` — `~/.config/bash/functions/*.sh`, shared shell functions (no secrets, no machine paths)
 
@@ -20,7 +19,7 @@ git clone <repo-url> ~/dotfiles
 cd ~/dotfiles
 
 # 2. Symlink the tools you want on this machine
-stow nvim tmux kitty ghostty starship
+stow nvim tmux kitty starship
 
 # 3. Install tmux plugin manager (then press prefix + I inside tmux to install plugins)
 git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
