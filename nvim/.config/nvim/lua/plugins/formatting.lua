@@ -53,6 +53,7 @@ return {
         local config = vim.fs.find("selene.toml", { path = vim.fs.dirname(file), upward = true, type = "file" })[1]
         if config then
           vim.api.nvim_buf_call(bufnr, function() lint.try_lint("selene", { cwd = vim.fs.dirname(config) }) end)
+          vim.b[bufnr].linters = { "selene" } -- shown in the statusline
         end
       end
       vim.api.nvim_create_autocmd({ "BufReadPost", "BufWritePost", "InsertLeave" }, {

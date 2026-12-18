@@ -38,6 +38,7 @@ return {
     event = "VeryLazy",
     dependencies = { "nvim-mini/mini.icons" },
     opts = function()
+      local statusline = require "utils.statusline"
       local diagnostics = {
         error = icons.DiagnosticError .. " ",
         warn = icons.DiagnosticWarn .. " ",
@@ -77,8 +78,14 @@ return {
             { macro, color = "WarningMsg" },
             { "%S" },
             { "searchcount" },
+            { statusline.dap, icon = icons.Debugger },
             { "overseer" },
+            { statusline.lsp_progress, color = "Comment" },
             { "lsp_status", icon = icons.ActiveLSP },
+            { statusline.linters, icon = icons.Diagnostic },
+            { statusline.treesitter, icon = icons.ActiveTS },
+            { statusline.autoformat_off, icon = icons.DiagnosticWarn, color = "WarningMsg" },
+            { statusline.unusual_file, color = "WarningMsg" },
           },
           lualine_y = { "progress" },
           lualine_z = { "location" },
