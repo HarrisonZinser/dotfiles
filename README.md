@@ -36,7 +36,7 @@ stow -R nvim         # restow after adding/moving files
 
 ## Shell functions
 
-`.bashrc` stays out of this repo. The `bash-functions` package holds only functions that are safe to share. Add this loader to `~/.bashrc` or `~/.bash_aliases` on each machine:
+`.bashrc` and `.zshrc` stay out of this repo. The `bash-functions` package holds only functions that are safe to share. Run `stow bash-functions`, then add this loader to `~/.bashrc`, `~/.bash_aliases` or `~/.zshrc` on each machine:
 
 ```bash
 for _f in "$HOME"/.config/bash/functions/*.sh; do
