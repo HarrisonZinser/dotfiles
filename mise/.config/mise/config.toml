@@ -1,0 +1,12 @@
+# Command line tools and their versions, the same on every machine.
+# After changing a version, run: mise install
+
+[tools]
+neovim = "0.13.0"
+tmux = "3.8a"
+starship = "1.28.0"
+
+# Needed by the Neovim config
+node = "26"
+ripgrep = "16.0.0"
+fd = "10.5.2"
