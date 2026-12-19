@@ -8,6 +8,7 @@ Rust also needs `rustup component add rust-analyzer`.
 - `lua/plugins/`: one file per area, each with its own keymaps
 - `lua/utils/`: small helpers
 - `after/`: filetype settings and queries
+- `~/.config/nvim-local/`: optional plugin directory for machine-specific config, not in this repo
 
 Project settings: `.nvim.lua` (trusted with `:trust`) and `.nvim/settings.json` for LSP servers.
 Format Lua with `stylua .`.
